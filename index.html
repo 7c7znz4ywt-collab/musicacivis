@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tomp3 · Conversor a MP3</title>
+<meta name="claude:search" content="Conversor a MP3 que funciona en el navegador. Sueltas un archivo de audio o vídeo (MP4, WAV, M4A, WebM, OGG) y descargas el MP3, con elección de calidad. Los archivos no se suben a ningún servidor. Parecido a un convertidor online de audio.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eceaf5;--surface:#fbfaff;--ink:#17142b;--mute:#5d5a78;--line:#cfcce3;--accent:#2a4bff;--accent-ink:#fff;--ok:#0f7a4d;--err:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13112a;--surface:#1c1a38;--ink:#efedfb;--mute:#a09cc4;--line:#37345f;--accent:#7b93ff;--accent-ink:#0d0b22;--ok:#5fd8a0;--err:#ff8f86;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13112a;--surface:#1c1a38;--ink:#efedfb;--mute:#a09cc4;--line:#37345f;--accent:#7b93ff;--accent-ink:#0d0b22;--ok:#5fd8a0;--err:#ff8f86;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px 56px}
+.brand{font:800 20px "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em}
+h1{font:800 clamp(34px,9vw,52px)/1.02 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.035em;margin:34px 0 12px}
+.lead{color:var(--mute);margin:0 0 26px;max-width:46ch}
+.drop{display:block;border:2px dashed var(--accent);border-radius:20px;background:var(--surface);padding:38px 20px;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
+.drop.over{background:color-mix(in srgb,var(--accent) 12%,var(--surface));transform:scale(1.01)}
+.drop:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.drop b{display:block;font:700 22px "Bricolage Grotesque",system-ui,sans-serif;margin-bottom:4px}
+.drop span{color:var(--mute);font-size:14px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.opts{display:flex;align-items:center;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.opts label{font-weight:600}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.linkbox{display:flex;gap:8px;margin-top:14px}
+.linkbox input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.list{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.meta{color:var(--mute);font-size:13px;margin-top:2px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+button{font:600 15px "Instrument Sans",system-ui,sans-serif;border:0;border-radius:10px;padding:9px 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer;flex:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ok{color:var(--ok)}.err{color:var(--err)}
+.note{margin-top:30px;padding:16px 18px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;color:var(--mute);font-size:14.5px}
+.note b{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Tomp3</div>
+  <h1>Convierte audio y vídeo a MP3</h1>
+  <p class="lead">Suelta un archivo y descarga el MP3. Todo ocurre en tu dispositivo: nada se sube a internet.</p>
+
+  <label class="drop" id="drop">
+    <b>Elige archivos o suéltalos aquí</b>
+    <span>MP4, MOV, WebM, WAV, M4A, OGG, FLAC y más</span>
+    <input type="file" id="file" accept="audio/*,video/*" multiple>
+  </label>
+
+  <form class="linkbox" id="linkform">
+    <input type="url" id="url" placeholder="O pega aquí el enlace directo a tu audio (https://…)" aria-label="Enlace al archivo de audio">
+    <button type="submit">Convertir enlace</button>
+  </form>
+
+  <div class="opts">
+    <label for="kbps">Calidad</label>
+    <select id="kbps">
+      <option value="96">96 kbps (voz, archivo pequeño)</option>
+      <option value="128" selected>128 kbps (estándar)</option>
+      <option value="192">192 kbps (buena)</option>
+      <option value="320">320 kbps (máxima)</option>
+    </select>
+  </div>
+
+  <ul class="list" id="list" aria-live="polite"></ul>
+
+  <div class="note">
+    <b>Enlaces:</b> pega un enlace a un archivo de audio (directo, de Suno, de Dropbox o de Google Drive compartido como "cualquiera con el enlace"). Los enlaces de YouTube no se admiten, ni los de servicios con protección como Spotify o Apple Music.
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const list = $('list'), drop = $('drop'), input = $('file');
+let downloads = null;
+try { claude.use('downloads').then(d => { downloads = d; }).catch(() => {}); } catch (e) {}
+
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handle(e.dataTransfer.files));
+input.addEventListener('change', () => { handle(input.files); input.value = ''; });
+
+const mb = n => (n / 1048576).toFixed(1) + ' MB';
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+function handle(files) {
+  [...files].forEach(f => { queue.push(f); });
+  run();
+}
+const queue = []; let busy = false;
+
+const BLOCKED = ['youtube.com','youtu.be','youtube-nocookie.com','googlevideo.com'];
+$('linkform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = $('url').value.trim(); if (!raw) return;
+  let u; try { u = new URL(raw); } catch (_) { return alertItem('Ese enlace no es válido.'); }
+  if (!/^https?:$/.test(u.protocol)) return alertItem('Usa un enlace que empiece por http o https.');
+  const h = u.hostname.toLowerCase();
+  if (BLOCKED.some(b => h === b || h.endsWith('.' + b))) return alertItem('Los enlaces de YouTube no se admiten.');
+  $('url').value = '';
+  const name = decodeURIComponent(u.pathname.split('/').pop() || 'audio') || 'audio';
+  const ui = makeItem({ name });
+  ui.meta('Descargando enlace…');
+  try {
+    const r = await fetch('/proxy?url=' + encodeURIComponent(u.href));
+    if (!r.ok) throw new Error(await r.text());
+    const blob = await r.blob();
+    const t = r.headers.get('X-Title');
+    const fname = t ? decodeURIComponent(t) + '.mp3' : name;
+    queue.push(new File([blob], fname)); ui.li.remove(); run();
+  } catch (err) {
+    ui.fail(err.message || 'No se pudo leer el enlace.');
+  }
+});
+function alertItem(t) { const ui = makeItem({ name: 'Enlace' }); ui.fail(t); }
+async function run() {
+  if (busy) return; busy = true;
+  while (queue.length) await convert(queue.shift());
+  busy = false;
+}
+
+function makeItem(file) {
+  const li = document.createElement('li'); li.className = 'item';
+  li.innerHTML = '<div class="row"><div style="min-width:0"><div class="name"></div><div class="meta"></div></div></div><div class="bar"><i></i></div>';
+  li.querySelector('.name').textContent = file.name;
+  list.prepend(li);
+  return {
+    li,
+    meta: t => { const m = li.querySelector('.meta'); m.textContent = t; m.className = 'meta'; },
+    fail: t => { const m = li.querySelector('.meta'); m.textContent = t; m.className = 'meta err'; li.querySelector('.bar').remove(); },
+    prog: p => { const i = li.querySelector('.bar i'); if (i) i.style.width = Math.round(p * 100) + '%'; },
+    done: (blob, outName) => {
+      li.querySelector('.bar').remove();
+      const m = li.querySelector('.meta'); m.textContent = 'Listo · ' + mb(blob.size); m.className = 'meta ok';
+      const b = document.createElement('button'); b.textContent = 'Descargar MP3';
+      b.onclick = async () => {
+        if (!downloads) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = outName; document.body.appendChild(a); a.click(); a.remove(); return; }
+        try { await downloads.save({ filename: outName, data: blob }); }
+        catch (e) { if (e && e.code !== 'declined') { m.textContent = 'No se pudo guardar el archivo.'; m.className = 'meta err'; } }
+      };
+      li.querySelector('.row').appendChild(b);
+    }
+  };
+}
+
+async function convert(file) {
+  const ui = makeItem(file);
+  ui.meta('Leyendo ' + mb(file.size) + '…');
+  try {
+    if (typeof lamejs === 'undefined') throw new Error('No se cargó el codificador MP3. Recarga la página.');
+    const buf = await file.arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    let audio;
+    try { audio = await ctx.decodeAudioData(buf); }
+    catch (e) { throw new Error('Tu navegador no puede leer el audio de este archivo.'); }
+    finally { ctx.close && ctx.close(); }
+
+    const kbps = +$('kbps').value;
+    const ch = Math.min(2, audio.numberOfChannels);
+    const enc = new lamejs.Mp3Encoder(ch, audio.sampleRate, kbps);
+    const toI16 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const s = Math.max(-1, Math.min(1, a[i])); o[i] = s < 0 ? s * 32768 : s * 32767; } return o; };
+    const L = toI16(audio.getChannelData(0)), R = ch === 2 ? toI16(audio.getChannelData(1)) : null;
+    const parts = [], step = 1152, total = L.length;
+    ui.meta('Convirtiendo a ' + kbps + ' kbps…');
+    for (let i = 0, n = 0; i < total; i += step, n++) {
+      const out = ch === 2 ? enc.encodeBuffer(L.subarray(i, i + step), R.subarray(i, i + step)) : enc.encodeBuffer(L.subarray(i, i + step));
+      if (out.length) parts.push(out);
+      if (n % 300 === 0) { ui.prog(i / total); await tick(); }
+    }
+    const end = enc.flush(); if (end.length) parts.push(end);
+    const blob = new Blob(parts, { type: 'audio/mpeg' });
+    ui.done(blob, file.name.replace(/\.[^.]+$/, '') + '.mp3');
+  } catch (e) {
+    ui.fail(e.message || 'No se pudo convertir este archivo.');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "tomp3",
+  "version": "1.0.0",
+  "description": "Conversor a MP3 con enlaces",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
